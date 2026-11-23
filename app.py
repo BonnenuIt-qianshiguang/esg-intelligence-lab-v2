@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 
 from esg_v01_backend import Batch, HEADERS, excel_bytes, process_files
 
-st.set_page_config(page_title="ESG Intelligence Lab", page_icon="🌿", layout="wide")
+st.set_page_config(page_title="汽车企业 ESG 披露研究", page_icon="🌿", layout="wide")
 st.markdown("""<style>
   .block-container {max-width: 1180px; padding-top: 2.1rem}
   h1,h2,h3 {color: #173D45}
@@ -21,13 +21,13 @@ st.markdown("""<style>
 
 from v2_pages import render as render_2025
 
-view = st.sidebar.radio("研究版本", ["2025 正式研究 · V2.0", "2023 历史演示 · V1.0"], index=0)
+view = st.sidebar.radio("研究样本", ["2025 中国汽车企业", "2023 欧洲汽车企业（演示）"], index=0)
 if view.startswith("2025"):
     render_2025()
 else:
-    st.markdown('<div class="eyebrow">2023 汽车行业 · 课程研究 / V1.0</div>', unsafe_allow_html=True)
-    st.title("ESG Intelligence Lab")
-    st.markdown('<div class="subtitle">多企业ESG信息自动提取与智能评价系统</div>', unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">2023 年样本</div>', unsafe_allow_html=True)
+    st.title("欧洲汽车企业 ESG 披露演示")
+    st.markdown('<div class="subtitle">奔驰、宝马和大众的报告提取示例</div>', unsafe_allow_html=True)
     st.caption("保存样本展示、PDF文本提取及Excel下载；已知原报告使用专用规则，其他PDF仅生成待人工复核线索。评分与多模态尚未实现。")
 
     tab_overview, tab_upload, tab_data, tab_compare, tab_score, tab_media = st.tabs(
@@ -59,7 +59,7 @@ else:
             st.session_state["esg_batch"] = sample
             st.session_state["esg_excel"] = excel_bytes(sample)
             st.session_state["esg_sample_mode"] = True
-        st.caption("样本结果来自此前真实报告的已核实提取记录；此按钮只加载保存的数据。上传 PDF 并点击“开始真实提取”才会重新运行程序。")
+        st.caption("样本结果来自此前真实报告的已核实提取记录；此按钮只加载保存的数据。上传 PDF 并点击“提取报告信息”才会重新运行程序。")
 
     with tab_upload:
         st.subheader("上传企业报告")
@@ -68,7 +68,7 @@ else:
         if uploaded:
             st.dataframe(pd.DataFrame([{"文件": f.name, "大小（MB）": round(f.size/1024/1024, 2)}
                                        for f in uploaded]), hide_index=True, width="stretch")
-        if st.button("开始真实提取", type="primary", disabled=not uploaded):
+        if st.button("提取报告信息", type="primary", disabled=not uploaded):
             try:
                 with st.spinner("正在逐页读取PDF并检索证据…"):
                     batch = process_files([(f.name, f.getvalue()) for f in uploaded])
@@ -96,7 +96,7 @@ else:
                 st.dataframe(pd.DataFrame(batch.records)[["企业", "指标", "原值或内容", "原单位", "PDF页码", "原文证据", "核验状态"]],
                              hide_index=True, width="stretch")
             st.download_button("下载本次结果 Excel", st.session_state["esg_excel"],
-                               file_name=("ESG_15条保存样本.xlsx" if st.session_state.get("esg_sample_mode") else "ESG_本次上传提取结果.xlsx"),
+                               file_name=("2023年汽车企业ESG披露样本.xlsx" if st.session_state.get("esg_sample_mode") else "企业报告提取结果.xlsx"),
                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
     with tab_data:
@@ -133,8 +133,7 @@ else:
             st.info("可先载入保存样本，或上传PDF运行提取，再查看数据覆盖图。")
 
     with tab_score:
-        st.warning("自定义披露评分仍在开发。现有少量E/S/G披露记录不足以形成稳健的绩效评级；此页不生成虚假分数。")
-        st.write("后续将公布指标、权重、缺失值处理和敏感性检查，再计算自定义披露评价。")
+        st.warning("2023 年样本用于演示报告提取。披露评分见 2025 年研究。")
 
     with tab_media:
-        st.info("多模态提取开发中。尚无已核实视频、音频或图像提取结果。")
+        st.info("本演示使用企业报告 PDF。")
