@@ -96,7 +96,11 @@ def render():
             options[report_col]=c_report.multiselect('正式报告文件',report_options,key='ev_report_'+key)
         else:
             c_report.caption('此数据表没有单独的报告文件字段，可通过全文检索。')
-        page_query=c_page.text_input('PDF页码筛选（按文本包含查找）',key='ev_page_'+key)
+        page_query = ''
+        if page_col:
+            page_query = c_page.text_input('PDF页码筛选（按文本包含查找）',key='ev_page_'+key)
+        else:
+            c_page.caption('此表没有页码列。可在“原页证据30条”中按证据ID查找PDF页码。')
         q=st.text_input('全文搜索（企业、指标、证据文本等）',key='ev_search')
         filtered=filter_rows(df,options,q)
         if page_query.strip() and page_col:
