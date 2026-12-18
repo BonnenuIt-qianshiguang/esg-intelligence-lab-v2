@@ -15,7 +15,8 @@
 - 入口：`app.py`
 - 运行组件：`esg_research_runtime.zip`（需要上传到仓库根目录）
 - 行业台账：`data_industry/行业采集与核验.xlsx`
-- Python版本：3.12（见 `runtime.txt`）
+- 本地开发目标Python版本：3.12
+- Streamlit Community Cloud：Python版本必须在首次部署的 **Advanced settings** 中手动选择3.12；Cloud不会使用仓库中的 `runtime.txt` 来决定Python版本。
 - 依赖：`requirements.txt`
 - 原三家评分基准：`data_2025/`，保留在原仓库中
 
@@ -23,4 +24,4 @@
 本分支为测试分支，不会自动改变原网站。运行组件ZIP上传后，先执行 `python preflight_test.py`，再由 Streamlit Community Cloud 指向本分支的 `app.py` 做云端验收。所有测试通过后，才考虑合并到 `main`。
 
 ## 重要限制
-当前测试环境可能无法安装 Streamlit 或访问云端。静态数据校验通过不等于网页已成功部署；必须另外检查云端构建日志、浏览器页面、PDF上传和Excel下载。
+静态数据校验通过不等于网页已成功部署；必须另外检查云端构建日志、浏览器页面、PDF上传和Excel下载。若已部署应用时选错Python版本，Streamlit Community Cloud不能原位更改版本，需删除并重新部署测试应用，且在Advanced settings中选择3.12。
