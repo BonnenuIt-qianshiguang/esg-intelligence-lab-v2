@@ -1,11 +1,11 @@
-"""Read-only 2025 V6 research workbook access. No scores or evidence are synthesized."""
+"""Read-only access to the original three-company scoring and evidence workbook."""
 from __future__ import annotations
 from pathlib import Path
 from io import BytesIO
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
-WORKBOOK = ROOT / 'data_2025' / '三企业V6双报告与评分收尾核验.xlsx'
+WORKBOOK = ROOT / 'data_2025' / '三家企业评分与核验基准.xlsx'
 SHEETS = {
     'scores':'V6限定评分摘要', 'detail':'证据及评分12项',
     'evidence':'原页证据30条', 'judgment':'人工判断输入12条',
