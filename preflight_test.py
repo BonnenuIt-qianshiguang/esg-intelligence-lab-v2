@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "esg_research_runtime.zip"
 INDUSTRY = ROOT / "data_industry" / "行业采集与核验.xlsx"
-BASELINE = ROOT / "data_2025" / "三企业V6双报告与评分收尾核验.xlsx"
+BASELINE = ROOT / "data_2025" / "三家企业评分与核验基准.xlsx"
 
 missing = [str(p.relative_to(ROOT)) for p in (BUNDLE, INDUSTRY, BASELINE) if not p.is_file()]
 if missing:
