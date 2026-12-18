@@ -10,6 +10,15 @@ BUNDLE = ROOT / "esg_research_runtime.zip"
 INDUSTRY = ROOT / "data_industry" / "行业采集与核验.xlsx"
 BASELINE = ROOT / "data_2025" / "三家企业评分与核验基准.xlsx"
 
+# Fail early with a clear message if the PDF engine is missing.
+try:
+    import fitz
+except ImportError as exc:
+    raise SystemExit(
+        "缺少PDF处理依赖PyMuPDF。请先执行：python -m pip install -r requirements.txt"
+    ) from exc
+print(f"PASS PDF处理依赖 PyMuPDF {getattr(fitz, 'VersionBind', 'installed')}")
+
 missing = [str(p.relative_to(ROOT)) for p in (BUNDLE, INDUSTRY, BASELINE) if not p.is_file()]
 if missing:
     raise SystemExit("缺少部署文件：" + "、".join(missing))
