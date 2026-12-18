@@ -51,6 +51,18 @@ if industry_source.is_file():
     ):
         shutil.copy2(industry_source, industry_target)
 
+# 研究页面从运行目录定位报告；将仓库中的正式报告复制到该目录并使用网页展示名。
+report_source = ROOT / "research_docs" / "2025中国汽车企业双报告研究_正式报告.pdf"
+report_target = RUNTIME / "research_docs" / "中国汽车行业ESG信息披露研究.pdf"
+if report_source.is_file():
+    report_target.parent.mkdir(parents=True, exist_ok=True)
+    if (
+        not report_target.is_file()
+        or hashlib.sha256(report_target.read_bytes()).hexdigest()
+        != hashlib.sha256(report_source.read_bytes()).hexdigest()
+    ):
+        shutil.copy2(report_source, report_target)
+
 # 运行组件优先；原仓库保留的 v2_data.py 和 data_2025 工作簿作为评分基准。
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(RUNTIME))
