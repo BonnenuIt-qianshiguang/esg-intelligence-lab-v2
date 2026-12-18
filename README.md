@@ -20,7 +20,7 @@
 - 原三家评分基准：`data_2025/`，保留在原仓库中
 
 ## 本分支状态
-本分支为测试分支，不会自动改变原网站。运行组件ZIP上传后，先执行 `python preflight_test.py`，再由 Streamlit Community Cloud 指向本分支的 `app.py) 做云端验收。所有测试通过后，才考虑合并到 `main`。
+本分支为测试分支，不会自动改变原网站。运行组件ZIP上传后，先执行 `python preflight_test.py`，再由 Streamlit Community Cloud 指向本分支的 `app.py` 做云端验收。所有测试通过后，才考虑合并到 `main`。
 
 ## 重要限制
 当前测试环境可能无法安装 Streamlit 或访问云端。静态数据校验通过不等于网页已成功部署；必须另外检查云端构建日志、浏览器页面、PDF上传和Excel下载。
