@@ -12,7 +12,7 @@ BASELINE = ROOT / "data_2025" / "三家企业评分与核验基准.xlsx"
 
 # Fail early with a clear message if the PDF engine is missing.
 try:
-    import fitz
+    import pymupdf as fitz
 except ImportError as exc:
     raise SystemExit(
         "缺少PDF处理依赖PyMuPDF。请先执行：python -m pip install -r requirements.txt"
