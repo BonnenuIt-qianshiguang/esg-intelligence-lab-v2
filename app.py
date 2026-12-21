@@ -63,6 +63,18 @@ if report_source.is_file():
     ):
         shutil.copy2(report_source, report_target)
 
+# PyMuPDF的规范导入名是pymupdf；旧运行组件仍使用import fitz。
+# 在导入研究页面前注册兼容别名，避免不同Python/打包环境下找不到fitz。
+try:
+    import pymupdf as _pymupdf
+    sys.modules.setdefault("fitz", _pymupdf)
+except ImportError as exc:
+    st.error(
+        "PDF处理依赖PyMuPDF未安装。请检查requirements.txt中的 "
+        "PyMuPDF版本及云端依赖安装日志。"
+    )
+    st.stop()
+
 # 运行组件优先；原仓库保留的 v2_data.py 和 data_2025 工作簿作为评分基准。
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(RUNTIME))
