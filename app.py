@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
+import importlib.metadata
+import importlib.util
 import shutil
 import sys
 import tempfile
@@ -39,7 +42,6 @@ if not (RUNTIME / "research_pages.py").is_file():
         st.error(f"运行组件解压失败：{type(exc).__name__}: {exc}")
         st.stop()
 
-# 行业工作簿放在运行目录内，避免临时运行目录与仓库根目录路径不一致。
 industry_source = ROOT / "data_industry" / "行业采集与核验.xlsx"
 industry_target = RUNTIME / "data_industry" / "行业采集与核验.xlsx"
 if industry_source.is_file():
@@ -51,7 +53,6 @@ if industry_source.is_file():
     ):
         shutil.copy2(industry_source, industry_target)
 
-# 研究页面从运行目录定位报告；将仓库中的正式报告复制到该目录并使用网页展示名。
 report_source = ROOT / "research_docs" / "2025中国汽车企业双报告研究_正式报告.pdf"
 report_target = RUNTIME / "research_docs" / "中国汽车行业ESG信息披露研究.pdf"
 if report_source.is_file():
@@ -63,19 +64,43 @@ if report_source.is_file():
     ):
         shutil.copy2(report_source, report_target)
 
-# PyMuPDF的规范导入名是pymupdf；旧运行组件仍使用import fitz。
-# 在导入研究页面前注册兼容别名，避免不同Python/打包环境下找不到fitz。
-try:
-    import pymupdf as _pymupdf
-    sys.modules.setdefault("fitz", _pymupdf)
-except ImportError as exc:
-    st.error(
-        "PDF处理依赖PyMuPDF未安装。请检查requirements.txt中的 "
-        "PyMuPDF版本及云端依赖安装日志。"
+# 兼容运行组件中的旧式 import fitz；同时显示云端真实依赖状态，避免盲目猜测。
+_pdf_module = None
+_pdf_errors = []
+for _module_name in ("pymupdf", "fitz"):
+    try:
+        _pdf_module = importlib.import_module(_module_name)
+        break
+    except Exception as _exc:
+        _pdf_errors.append(
+            f"{_module_name}: {type(_exc).__name__}: {_exc}"
+        )
+
+if _pdf_module is None:
+    try:
+        _dist_version = importlib.metadata.version("PyMuPDF")
+    except importlib.metadata.PackageNotFoundError:
+        _dist_version = "未安装（distribution metadata not found）"
+    _specs = {}
+    for _name in ("pymupdf", "fitz"):
+        try:
+            _spec = importlib.util.find_spec(_name)
+            _specs[_name] = None if _spec is None else _spec.origin
+        except Exception as _exc:
+            _specs[_name] = f"{type(_exc).__name__}: {_exc}"
+    st.error("PDF处理引擎无法导入。下面是云端诊断信息，请据此修复。")
+    st.code(
+        f"Python: {sys.version}\n"
+        f"PyMuPDF distribution: {_dist_version}\n"
+        f"Module locations: {_specs}\n"
+        f"Import attempts: {_pdf_errors}\n"
+        f"requirements.txt: {(ROOT / 'requirements.txt').read_text(encoding='utf-8') if (ROOT / 'requirements.txt').is_file() else 'NOT FOUND'}",
+        language="text",
     )
     st.stop()
 
-# 运行组件优先；原仓库保留的 v2_data.py 和 data_2025 工作簿作为评分基准。
+sys.modules.setdefault("fitz", _pdf_module)
+
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(RUNTIME))
 
@@ -83,6 +108,7 @@ try:
     from research_pages import render
 except Exception as exc:
     st.error(f"研究页面加载失败：{type(exc).__name__}: {exc}")
+    st.exception(exc)
     st.stop()
 
 st.markdown(
