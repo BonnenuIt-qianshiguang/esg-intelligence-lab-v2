@@ -3,7 +3,7 @@ from io import BytesIO
 import pandas as pd
 import streamlit as st
 from latest_data import load_latest, validate_latest, evidence_display_frame
-from latest_issue_data import SUMMARY as ISSUE_SUMMARY, ISSUE_COVERAGE
+from latest_issue_data import SUMMARY as ISSUE_SUMMARY, ISSUE_COVERAGE, ISSUE_COUNT_NOTE
 from pdf_extract_backend import process_files, excel_bytes
 
 def _filter(df, company=True, dimension=None, query=None):
@@ -128,6 +128,7 @@ def render_latest():
         st.info('21/21表示至少在一份样本报告中找到相关证据线索，不表示13家企业均完整披露或均适用。不同议题覆盖企业数差异较大。')
         st.caption('量化记录：374条本地原件数据 + 123条官方在线补充；定性证据另表保存。在线补充尚未完成本地字节和SHA256核验。')
         issue_df=pd.DataFrame(ISSUE_COVERAGE)
+        st.caption(ISSUE_COUNT_NOTE)
         st.dataframe(issue_df,hide_index=True,use_container_width=True,height=560)
         mapping_df=pd.DataFrame([{'映射质量':k,'记录数':v} for k,v in ISSUE_SUMMARY['mapping_quality'].items()])
         st.markdown('**GRI/上交所/MSCI主题映射质量**')
