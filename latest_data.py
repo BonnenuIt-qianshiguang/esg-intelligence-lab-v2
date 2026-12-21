@@ -35,7 +35,7 @@ def _frames():
             '依据巨潮资讯官方报告标题检索结果补录；本轮未重新下载并与本地SHA-256比对。',
         ),
         ('601633', 'ESG', 'GWM_2025_ESG.pdf'): (
-            'https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032702258_c.pdf',
+            'https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032702834.pdf',
             '与该企业10条已核定证据引用的香港联交所PDF链接一致；本轮未重新下载并与本地SHA-256比对。',
         ),
         ('600104', '年报', 'SAIC_2025_annual.pdf'): (
