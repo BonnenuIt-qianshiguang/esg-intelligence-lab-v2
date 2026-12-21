@@ -45,7 +45,7 @@ if not (RUNTIME / "research_pages.py").is_file():
 # Root-level reviewed modules override the copies inside the runtime ZIP.
 # This allows a small, reviewable patch to be deployed without replacing the
 # binary ZIP, while keeping the actual data bundle and other modules intact.
-for _module_name in ("latest_data.py", "latest_pages.py"):
+for _module_name in ("latest_data.py", "latest_pages.py", "latest_issue_data.py"):
     _source = ROOT / _module_name
     _target = RUNTIME / _module_name
     if _source.is_file():
