@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = Path(tempfile.mkdtemp(prefix='esg_page_test_'))
 with zipfile.ZipFile(ROOT / 'esg_research_runtime.zip') as archive:
     archive.extractall(RUNTIME)
-for module_name in ('latest_data.py', 'latest_pages.py'):
+for module_name in ('latest_data.py', 'latest_pages.py', 'latest_issue_data.py'):
     shutil.copy2(ROOT / module_name, RUNTIME / module_name)
 
 class Ctx:
@@ -60,6 +60,19 @@ gaps_view = next(df for df in st.frames if isinstance(df, pd.DataFrame) and '复
 assert len(gaps_view) == 42
 assert any('42条记录不等于42个未核定研究位置' in msg for _, msg in st.messages)
 assert any('万向钱潮当前0/10' in msg for _, msg in st.messages)
+
+issue_view = next(df for df in st.frames if isinstance(df, pd.DataFrame) and '议题序号' in df.columns and '在线定量记录数' in df.columns)
+issue_rows = issue_view.set_index('议题序号')
+assert int(issue_rows.loc[2, '在线定量记录数']) == 21
+assert int(issue_rows.loc[6, '在线定量记录数']) == 19
+assert int(issue_rows.loc[7, '在线定量记录数']) == 16
+assert int(issue_rows.loc[12, '定性证据记录数']) == 3
+assert int(issue_rows.loc[12, '覆盖企业数']) == 2
+assert int(issue_rows.loc[17, '本地定量记录数']) == 98
+assert int(issue_rows.loc[17, '在线定量记录数']) == 51
+assert int(issue_rows.loc[20, '本地定量记录数']) == 2
+assert int(issue_rows.loc[20, '在线定量记录数']) == 3
+assert any('多议题记录可在多个议题重复计数' in msg for _, msg in st.messages)
 
 print('PASS latest page mock render')
 print('PASS evidence table excludes raw metadata markers')
