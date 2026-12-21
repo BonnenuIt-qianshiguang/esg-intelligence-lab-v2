@@ -126,7 +126,7 @@ def render_latest():
         c[2].metric('定性证据',f"{ISSUE_SUMMARY['qualitative_records']}条")
         c[3].metric('报告来源企业',f"{ISSUE_SUMMARY['companies']}家")
         st.info('21/21表示至少在一份样本报告中找到相关证据线索，不表示13家企业均完整披露或均适用。不同议题覆盖企业数差异较大。')
-        st.caption('量化记录：374条本地原件数据 + 123条官方在线补充；定性证据另表保存。在线补充尚未完成本地字节和SHA256核验。')
+        st.caption('量化记录：389条本地原件数据 + 123条官方在线补充；其中包含无锡振华本轮新增15条本地原页图像核验记录。定性证据另表保存。在线补充尚未完成本地字节和SHA256核验。')
         issue_df=pd.DataFrame(ISSUE_COVERAGE)
         st.caption(ISSUE_COUNT_NOTE)
         st.dataframe(issue_df,hide_index=True,use_container_width=True,height=560)
