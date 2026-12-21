@@ -42,6 +42,16 @@ if not (RUNTIME / "research_pages.py").is_file():
         st.error(f"运行组件解压失败：{type(exc).__name__}: {exc}")
         st.stop()
 
+# Root-level reviewed modules override the copies inside the runtime ZIP.
+# This allows a small, reviewable patch to be deployed without replacing the
+# binary ZIP, while keeping the actual data bundle and other modules intact.
+for _module_name in ("latest_data.py", "latest_pages.py"):
+    _source = ROOT / _module_name
+    _target = RUNTIME / _module_name
+    if _source.is_file():
+        if not _target.is_file() or _source.read_bytes() != _target.read_bytes():
+            shutil.copy2(_source, _target)
+
 industry_source = ROOT / "data_industry" / "行业采集与核验.xlsx"
 industry_target = RUNTIME / "data_industry" / "行业采集与核验.xlsx"
 if industry_source.is_file():
