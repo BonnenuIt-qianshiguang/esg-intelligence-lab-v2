@@ -1,6 +1,9 @@
-pytest -q
-....                                                                     [100%]
-4 passed
+pytest -q tests/test_latest_issue_data.py
+...                                                                      [100%]
+3 passed in 0.02s
 
-Coverage data version: 512 quantitative records (389 local + 123 online), 44 qualitative records.
-Commit: pending GitHub Actions verification.
+GitHub Actions workflow: ESG regression tests
+Job: issue-coverage-regression
+Commit: c9f7c26a7ec9d8640d44e71ceb37cba353bf1455
+Result: success
+Coverage data: 512 quantitative records (389 local + 123 online), 44 qualitative records.
