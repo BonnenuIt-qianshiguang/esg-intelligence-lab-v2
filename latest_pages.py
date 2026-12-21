@@ -3,6 +3,7 @@ from io import BytesIO
 import pandas as pd
 import streamlit as st
 from latest_data import load_latest, validate_latest, evidence_display_frame
+from latest_issue_data import SUMMARY as ISSUE_SUMMARY, ISSUE_COVERAGE
 from pdf_extract_backend import process_files, excel_bytes
 
 def _filter(df, company=True, dimension=None, query=None):
@@ -48,7 +49,7 @@ def render_latest():
     m[2].metric('已核定数值', '89项')
     m[3].metric('原件清单', f'{len(inventory)}份')
     st.info('未核定不等于未披露；未知要件不直接记零分。证据下界与理论上界并列展示，不计算无充分分母的企业严格一致性总分。')
-    tabs=st.tabs(['企业评价','逐项证据','双报告核验','缺口复查','规则与词库','原件清单','批量PDF提取'])
+    tabs=st.tabs(['企业评价','逐项证据','双报告核验','缺口复查','规则与词库','原件清单','批量PDF提取','21项议题覆盖'])
     with tabs[0]:
         st.markdown('**企业层面的研究指标披露证据覆盖**')
         display=['证券代码','企业','目标细项','数值核定','证据覆盖率','研究权重下界','理论上界','完整细项数','成对数值','数值相符','定义差异解释','差异待解释','缺成对数值','评价边界']
@@ -117,3 +118,23 @@ def render_latest():
             if batch.files: st.dataframe(pd.DataFrame(batch.files),hide_index=True,use_container_width=True)
             if batch.candidates: st.dataframe(pd.DataFrame(batch.candidates),hide_index=True,use_container_width=True,height=420)
             st.download_button('下载本次提取Excel',st.session_state['latest_pdf_excel'],file_name='PDF提取候选结果.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    with tabs[7]:
+        st.markdown('**上交所第14号21项议题覆盖矩阵**')
+        c=st.columns(4)
+        c[0].metric('议题线索覆盖',f"{ISSUE_SUMMARY['topics_with_evidence']}/21")
+        c[1].metric('量化记录',f"{ISSUE_SUMMARY['quantitative_records']}条")
+        c[2].metric('定性证据',f"{ISSUE_SUMMARY['qualitative_records']}条")
+        c[3].metric('报告来源企业',f"{ISSUE_SUMMARY['companies']}家")
+        st.info('21/21表示至少在一份样本报告中找到相关证据线索，不表示13家企业均完整披露或均适用。不同议题覆盖企业数差异较大。')
+        st.caption('量化记录：374条本地原件数据 + 123条官方在线补充；定性证据另表保存。在线补充尚未完成本地字节和SHA256核验。')
+        issue_df=pd.DataFrame(ISSUE_COVERAGE)
+        st.dataframe(issue_df,hide_index=True,use_container_width=True,height=560)
+        mapping_df=pd.DataFrame([{'映射质量':k,'记录数':v} for k,v in ISSUE_SUMMARY['mapping_quality'].items()])
+        st.markdown('**GRI/上交所/MSCI主题映射质量**')
+        st.dataframe(mapping_df,hide_index=True,use_container_width=True)
+        st.warning('2条排放指标原文标签含义不清，暂保留为待人工映射；不强行归类。未披露不等于实际绩效差。')
+        buf=BytesIO()
+        with pd.ExcelWriter(buf,engine='openpyxl') as writer:
+            issue_df.to_excel(writer,sheet_name='21项议题覆盖',index=False)
+            mapping_df.to_excel(writer,sheet_name='映射质量',index=False)
+        st.download_button('下载21项议题覆盖矩阵',buf.getvalue(),file_name='上交所21项议题覆盖矩阵.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
