@@ -24,7 +24,7 @@
 | 企业 | 原件 | 补录来源 | 说明 |
 |---|---|---|---|
 | 广汽集团 | `GAC_2025_annual.pdf` | 巨潮资讯官方2025年年度报告PDF | 本轮未重新下载并与本地SHA-256比对 |
-| 长城汽车 | `GWM_2025_ESG.pdf` | 香港联交所2025年ESG报告PDF；与该企业10条已核定证据引用链接一致 | 本轮未重新下载并与本地SHA-256比对 |
+| 长城汽车 | `GWM_2025_ESG.pdf` | 香港联交所2025年ESG报告PDF：`https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032702834.pdf`；经HKEX公开标题检索确认文件标题为“ENVIRONMENTAL, SOCIAL AND GOVERNANCE REPORT 2025 — GREAT WALL MOTOR COMPANY LIMITED” | 本轮未重新下载并与本地SHA-256比对；先前补录的错误URL `2026032702258_c.pdf` 已更正 |
 | 上汽集团 | `SAIC_2025_annual.pdf` | 巨潮资讯官方2025年年度报告PDF | 本轮未重新下载并与本地SHA-256比对 |
 
 原件清单中的页数、字节数、SHA-256及状态未改写。本次只补齐来源定位，不声称已重新下载文件或完成远端文件字节一致性验证。
