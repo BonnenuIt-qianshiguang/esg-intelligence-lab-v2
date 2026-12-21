@@ -44,4 +44,4 @@ def test_counting_caveat_present():
     assert "多议题记录可在多个议题重复计数" in ISSUE_COUNT_NOTE
     assert "样本未检出不等于企业全文无披露" in ISSUE_COUNT_NOTE
     assert "不用于直接排名" in ISSUE_COUNT_NOTE
-    assert "15条本地核心样本" in ISSUE_COUNT_NOTE
+    assert "新增15条原页图像核验记录" in ISSUE_COUNT_NOTE
