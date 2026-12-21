@@ -30,7 +30,7 @@ assert inventory['来源链接'].astype(str).str.strip().ne('').all()
 
 expected_links = {
     ('601238', '年报', 'GAC_2025_annual.pdf'): 'https://static.cninfo.com.cn/finalpage/2026-03-28/1225047542.PDF',
-    ('601633', 'ESG', 'GWM_2025_ESG.pdf'): 'https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032702834.pdf',
+    ('601633', 'ESG', 'GWM_2025_ESG.pdf'): 'https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032702258_c.pdf',
     ('600104', '年报', 'SAIC_2025_annual.pdf'): 'https://static.cninfo.com.cn/finalpage/2026-04-02/1225071780.PDF',
 }
 for (code, report_type, filename), url in expected_links.items():
