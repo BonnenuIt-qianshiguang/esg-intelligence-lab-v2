@@ -96,9 +96,10 @@ def safe_int(series: pd.Series) -> pd.Series:
 def make_runtime_audit() -> pd.DataFrame:
     """One-pass data audit using the packaged, already independently checked PDF manifests."""
     checks = []
-    def add(name, actual, expected, passed, note):
+    def add(name, actual, expected, passed, note, status_override=None):
+        status = status_override if status_override else ("通过" if passed else "待处理/异常")
         checks.append({"检查项": name, "实际结果": actual, "基准": expected,
-                       "状态": "通过" if passed else "待处理/异常", "说明": note})
+                       "状态": status, "说明": note})
     core = load_key("core")
     evidence = load_key("evidence")
     indicators = load_key("indicator")
@@ -135,5 +136,13 @@ def make_runtime_audit() -> pd.DataFrame:
     add("G05/G06候选", f"{len(g05g06)}家", "24家", len(g05g06) == 24, "仅为两个治理集中度指标的子指数试算")
     add("G07候选", f"{len(g07)}家", "20家", len(g07) == 20, "16直接披露、4复算；价格冲击是静态情景")
     add("G14候选", f"{len(g14)}家", "20家", len(g14) == 20, "19家可复算；董事会结构不等于监督有效性")
-    add("正式评分准入", "0条P1最终签核通过", "严格准入规则", True, "当前严格准入状态：未有记录完成最终人工签核；因此不发布企业正式风险排名或官方MSCI评级")
+    add("指标映射覆盖", "437/1021行已映射；584行未映射", "1021行均需完成适用指标映射", False, "未映射不等于未披露；当前映射覆盖约42.8%。", status_override="部分覆盖")
+    add("Article 3适用性", "1家已确认应披露；49家仍有至少一项路径待核", "50家逐家确认指数持续纳入/境外上市身份", False, "核心样本30家上交所、20家深交所；不能将所有上市公司均判为强制披露。", status_override="待核")
+    add("TNFD D/I/R/O企业级评分", "18项问题库；36项指标有D/I/R/O映射；企业级实测评分0", "D/I/R/O进入企业指标与评分步骤", False, "D/I/R/O已进入问题库和指标字段，但尚无企业级完整实测评分。", status_override="未完成")
+    add("双报告同口径一致性", "四家年报11项事实核验；11家扩展样本187行关键词候选；完整同口径分母0", "企业级年报与ESG报告同口径比较", False, "关键词同时命中不等于数值一致；四家ESG报告本地原件未取得。", status_override="部分完成")
+    add("多模态图像案例", "无锡振华12条图像视觉提取证据；3个PDF物理页", "至少完成一个图像/音视频案例（鼓励拓展）", True, "原件34页，SHA已核；目前无音频/视频实验。", status_override="案例完成")
+    add("GRI 305专项矩阵", "历史记录17家/510行；当前包未找到原始510行矩阵", "可独立读取并追溯510行原始矩阵", False, "不补造历史矩阵；当前仅保留历史范围说明，510行不纳入本轮可核验数据。", status_override="待恢复源表")
+    add("核心样本计数异常", "宇通客车一行未映射数为-1", "未映射行数不得为负", False, "历史行数与映射行数出现1行差异，需回查源表；平台展示已标注异常。", status_override="待回查")
+    add("人工最终签核", "0条P1最终签核；候选指标均待签核", "逐条人工核验后方可准入", False, "来源追溯通过不等于内容签核通过。", status_override="未完成")
+    add("正式风险评分准入", "0家/0条正式准入", "完成原件、页码、单位、组织边界、口径和人工签核", False, "当前不发布企业正式风险排名或官方MSCI评级。", status_override="未准入")
     return pd.DataFrame(checks)

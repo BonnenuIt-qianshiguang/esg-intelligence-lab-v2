@@ -46,8 +46,9 @@ def page_overview():
         ("已结构化企业",f"{ev['企业'].nunique()}家","1021行历史结构化证据"),
         ("结构化证据",f"{len(ev):,}行","唯一证据ID 1021个"),
         ("P1来源审查覆盖",f"{(p1['V50.32_是否纳入来源审计'].astype(str).str.lower()=='true').sum()}/235","234条已有来源审查批次，1条待补证"),
-        ("PDF原件复验",f"{(pdf['SHA256一致'].astype(str).str.lower()=='true').sum()}/{len(pdf)}","SHA256与物理页数复验"),
+        ("历史/扩展PDF原件复验",f"{(pdf['SHA256一致'].astype(str).str.lower()=='true').sum()}/{len(pdf)}","38份独立归档原件；不代表核心50家均有本地原件"),
     ])
+    st.caption("说明：38份本地PDF原件属于历史/独立扩展归档，其中20份增补包是38份原件的子集；不可据此推断核心50家均已取得本地原件。")
     st.divider()
     matrix=data("company_matrix")
     mapped=pd.to_numeric(matrix.get("已映射候选风险证据行数",pd.Series(dtype=float)),errors="coerce").fillna(0).sum()
@@ -72,7 +73,11 @@ def page_overview():
 
 def page_companies():
     st.title("核心50家企业与结构化证据")
-    core=data("core"); ev=data("evidence")
+    core=data("core").copy(); ev=data("evidence")
+    if "未映射历史证据行数" in core.columns:
+        raw_unmapped=pd.to_numeric(core["未映射历史证据行数"],errors="coerce")
+        core["计数核验提示"]=raw_unmapped.apply(lambda x: "待回查：映射行数超过历史证据行数" if pd.notna(x) and x<0 else "")
+        core["未映射历史证据行数"]=raw_unmapped.clip(lower=0)
     q=st.text_input("搜索企业名称或证券代码",key="company_q")
     if q: core=filter_frame(core,q,["证券代码","企业","上市地","Article3整体初筛状态"])
     show_table(core,520)
@@ -85,7 +90,7 @@ def page_companies():
 
 
 def page_evidence():
-    st.title("1021条结构化证据检索")
+    st.title("结构化ESG证据检索")
     df=data("evidence")
     c1,c2,c3=st.columns(3)
     companies=["全部"]+sorted(df["企业"].unique().tolist())
@@ -102,11 +107,11 @@ def page_evidence():
     if q: out=filter_frame(out,q)
     st.write(f"筛选结果：{len(out):,} / {len(df):,} 条")
     show_table(out,560)
-    download_df(out,"下载当前筛选证据","V50.32_证据筛选.csv")
+    download_df(out,"下载当前筛选证据","结构化证据筛选结果.csv")
 
 
 def page_indicators():
-    st.title("36项ESG风险指标与TNFD价值链映射")
+    st.title("ESG风险指标、监管要件与TNFD价值链映射")
     indicators=data("indicator")
     c1,c2,c3=st.columns(3)
     dim=c1.selectbox("维度",["全部","E","S","G"])
@@ -129,26 +134,27 @@ def page_indicators():
     d=st.selectbox("TNFD要素",["全部"]+sorted(diro["D/I/R/O"].unique().tolist()))
     if d!="全部": diro=diro[diro["D/I/R/O"]==d]
     show_table(diro,440)
-    st.caption("D=依赖，I=影响，R=风险，O=机遇。指标库强调风险敏感区域、价值链位置、实质数据和财务传导，不以关键词词频代替实质信息。")
+    st.caption("D=依赖，I=影响，R=风险，O=机遇。36项风险指标已设置D/I/R/O映射字段，18项问题库用于定位；但企业级D/I/R/O实测评分尚未完成。自然相关实测须进一步采集敏感区域、物种/流域、基线、目标和结果数据。")
 
 
 def page_p1():
-    st.title("P1风险暴露与事件：235条全量合并审计")
-    df=data("p1")
+    st.title("P1候选风险证据与来源审查")
+    df=data("p1").copy()
+    df=df.rename(columns={"V50.32_审计批次":"来源审查批次","V50.32_是否纳入来源审计":"是否纳入来源审查"})
     c1,c2,c3=st.columns(3)
-    batch=c1.selectbox("审计批次",["全部"]+sorted(df["V50.32_审计批次"].unique().tolist()))
+    batch=c1.selectbox("审计批次",["全部"]+sorted(df["来源审查批次"].unique().tolist()))
     company=c2.selectbox("企业",["全部"]+sorted(df["企业"].unique().tolist()))
     indicator=c3.selectbox("指标代码",["全部"]+sorted(df["候选风险指标代码"].unique().tolist()))
     q=st.text_input("搜索证据ID、指标、披露值或备注")
     out=df.copy()
-    if batch!="全部": out=out[out["V50.32_审计批次"]==batch]
+    if batch!="全部": out=out[out["来源审查批次"]==batch]
     if company!="全部": out=out[out["企业"]==company]
     if indicator!="全部": out=out[out["候选风险指标代码"]==indicator]
     if q: out=filter_frame(out,q)
-    audited=(df["V50.32_是否纳入来源审计"].astype(str).str.lower()=="true").sum()
+    audited=(df["是否纳入来源审查"].astype(str).str.lower()=="true").sum()
     metric_row([("P1总数",f"{len(df)}条","去重后唯一证据ID"),("已有来源审查",f"{audited}条","含官方在线原文和第三方全文镜像两种来源等级"),("待补证",f"{len(df)-audited}条","EV-1018"),("人工最终签核","0条","所有记录仍待人工最终签核"),("正式评分准入","0条","严格准入规则")])
     show_table(out,580)
-    download_df(out,"下载当前P1审计结果","V50.32_P1筛选结果.csv")
+    download_df(out,"下载当前P1审查结果","P1候选证据来源审查结果.csv")
     st.warning("第三方全文镜像不能冒充官方原件；官方在线全文定位也不等于本地PDF字节验真。")
 
 
@@ -183,7 +189,7 @@ def page_risk():
 
 
 def page_extension():
-    st.title("11家独立扩展样本：2,775条候选原件追溯")
+    st.title("独立扩展样本：2,775条候选原件追溯")
     audit=data("extension_audit"); candidates=audit.copy(); pdf=data("pdf_audit")
     exact=(audit["精确匹配"].astype(str).str.lower()=="true").sum()
     sha=(audit["SHA256一致"].astype(str).str.lower()=="true").sum()
@@ -191,7 +197,7 @@ def page_extension():
     metric_row([("候选记录",f"{len(audit):,}条","11家扩展样本；17项候选指标"),("文件SHA匹配",f"{sha:,}/{len(audit):,}","逐行与原PDF哈希比对"),("页码有效",f"{pages:,}/{len(audit):,}","PDF物理页码范围检查"),("摘录精确匹配",f"{exact:,}/{len(audit):,}","另有1条OCR片段匹配")])
     st.subheader("PDF原件独立复验")
     show_table(pdf,360)
-    st.caption("20份PDF增补包为38份唯一原件的子集，不重复计算。")
+    st.caption("本11家扩展样本与核心50家独立统计。20份PDF增补包为38份唯一原件的子集，不重复计算。")
     st.subheader("OCR目视复核例外")
     ocr=audit[audit["OCR回退"].astype(str).str.lower()=="true"]
     show_table(ocr[["企业","PDF物理页码","机器指标","机器议题","摘录匹配状态","目视复核结论","建议修正映射"]],360)
@@ -203,80 +209,186 @@ def page_extension():
 
 
 def page_crosscheck():
-    st.title("四家待补企业：官方年报交叉验证与ESG报告原件状态")
-    st.subheader("官方年报11项交叉核验")
+    st.title("年报与ESG报告交叉核验")
+    st.subheader("四家待补企业：年报11项事实核验")
     annual=data("annual_crosscheck")
     show_table(annual,420)
-    st.subheader("四家官方ESG/社会责任报告来源")
+    st.caption("当前11项中，6项完全一致、3项四舍五入一致、1项存在差异、1项指标标签/定义不一致。此处是年报事实核验，不替代ESG报告原件。")
+    st.subheader("四家企业ESG/社会责任报告原件状态")
     sources=data("esg_sources4")
-    show_table(sources,380)
-    st.subheader("106条历史二手候选")
+    show_table(sources,320)
+    st.warning("四份官方ESG报告本地PDF二进制尚未取得；没有SHA256或物理页数，不能将报告链接登记写成原件取得。")
+    st.subheader("11家独立扩展样本：双报告关键词候选定位")
+    pair=data("pair_matrix")
+    show_table(pair,420)
+    st.caption("该矩阵187行中，78行在两份报告中均有关键词候选，109行未同时命中；这只是候选定位，不代表数值/口径一致。完整同口径双报告比较分母目前为0。")
+    st.subheader("106条历史二手线索复核状态")
     candidates=data("candidates106")
     q=st.text_input("搜索企业/指标/候选值",key="four_q")
     out=filter_frame(candidates,q) if q else candidates
-    show_table(out,420)
-    st.warning("11项年报交叉核验只验证年报中的同口径事实，不替代ESG/可持续发展/社会责任报告原文。四份官方ESG报告的直链已登记，但本地PDF二进制未取得，因此没有SHA256或物理页数。")
+    show_table(out,360)
+    st.warning("二手报道只能作为线索；不能冒充企业报告原文，也不能因单边未检索到就判定选择性披露。")
 
 
 def page_audit():
-    st.title("一键全量数据审计")
-    st.markdown("此页面将一次性检查当前平台包内的全部核心数据表、P1队列、PDF复验清单、扩展样本页码追溯及G05/G06/G07/G14候选数据。")
-    if st.button("运行一键全量审计",type="primary"):
+    st.title("数据结构与来源追溯检查")
+    st.markdown("此页面检查当前部署包内数据表的行数、唯一ID、来源清单、PDF哈希/页数记录和候选数据口径。它不替代对所有原始报告的逐项人工语义核验，也不代表正式ESG风险评分已完成。")
+    if st.button("运行数据结构与来源追溯检查",type="primary"):
         with st.spinner("正在执行数据完整性、唯一性、样本口径和指标计算检查…"):
             st.session_state["runtime_audit"] = make_runtime_audit()
     result=st.session_state.get("runtime_audit")
     if result is None:
         result=make_runtime_audit()
     show_table(result,520)
-    download_df(result,"下载本次运行审计结果","V50.32_运行时审计结果.csv")
-    st.info("PDF二进制SHA和物理页数已在V50.32构建阶段对38份原件独立复验。若要在自己的电脑重新计算，请使用部署包中的 audit_pipeline.py，并传入解压后的PDF目录。")
+    download_df(result,"下载本次检查结果","数据结构与来源追溯检查结果.csv")
+    st.info("38份PDF原件的SHA和物理页数已在独立原件复验清单中记录；这些原件来自历史/扩展归档，不代表核心50家全部拥有本地PDF。需要重新计算时，请使用程序目录中的 audit_pipeline.py，并传入原始PDF目录。")
 
 
 def page_downloads():
     st.title("研究成果与程序下载")
-    st.markdown("完整原始PDF原件包独立提供；平台仓库不内置数百MB原件，以保持在线部署稳定。")
+    st.markdown("正式成果采用学术文件名称；历史版本号仅保留在内部开发记录，不作为提交文件名。原始PDF原件包独立提供，以保持在线部署稳定。")
     options=[
-        ("集中式全量核验报告（Markdown）","V50.32_集中式全量核验与平台升级报告.md"),
-        ("全量核验摘要（CSV）","V50.32_全量核验摘要.csv"),
-        ("P1 235条合并审计（平台轻量CSV）","V50.32_P1_235条全量合并审计_平台轻量版.csv"),
-        ("38份PDF原件复验清单（CSV）","V50.32_38份PDF原件独立复验.csv"),
-        ("2775条候选页码核验（平台轻量CSV）","V50.32_2775条候选页码与摘录核验_平台轻量版.csv"),
-        ("四家年报交叉核验11项（CSV）","V50.32_四家年报交叉核验11项.csv"),
-        ("四家106条候选状态（平台轻量CSV）","V50.32_四家106条候选复核状态_平台轻量版.csv"),
-        ("完整研究数据总表（Excel）","V50.32_完整研究数据与验收总表.xlsx"),
+        ("集中式核验说明（Markdown）","V50.32_集中式全量核验与平台升级报告.md","集中式核验说明.md"),
+        ("数据核验摘要（CSV）","V50.32_全量核验摘要.csv","数据核验摘要.csv"),
+        ("P1候选证据来源审查（CSV）","V50.32_P1_235条全量合并审计_平台轻量版.csv","P1候选证据来源审查.csv"),
+        ("历史/扩展报告原件复验清单（CSV）","V50.32_38份PDF原件独立复验.csv","报告原件复验清单.csv"),
+        ("独立扩展样本页码追溯（CSV）","V50.32_2775条候选页码与摘录核验_平台轻量版.csv","扩展样本页码追溯清单.csv"),
+        ("四家企业年报事实核验（CSV）","V50.32_四家年报交叉核验11项.csv","年报事实核验结果.csv"),
+        ("四家企业候选线索复核状态（CSV）","V50.32_四家106条候选复核状态_平台轻量版.csv","候选线索复核状态.csv"),
+        ("完整研究数据总表（Excel）","V50.32_完整研究数据与验收总表.xlsx","研究数据总表.xlsx"),
     ]
-    for label,name in options:
+    for label,name,public_name in options:
         p=(ROOT/"research_docs"/name) if name.endswith(".xlsx") else (DATA_DIR/name)
         if not p.exists() and name.endswith(".md"): p=ROOT/"research_docs"/name
-        if p.exists(): st.download_button(f"下载：{label}",p.read_bytes(),file_name=name,mime="application/octet-stream")
-        else: st.caption(f"当前在线仓库未托管二进制文件：{label}；完整版本见V50.32交付包。")
+        if p.exists():
+            st.download_button(f"下载：{label}",p.read_bytes(),file_name=public_name,mime="application/octet-stream")
+        else:
+            st.caption(f"在线部署包未托管该文件：{label}；完整版本请使用单独提交材料包。")
     st.subheader("本地复现命令")
     st.code("pip install -r requirements.txt\npython audit_pipeline.py --raw-pdf-dir ./raw_reports/raw_reports\nstreamlit run app.py",language="bash")
 
 
 def page_legacy():
-    st.title("历史平台模块（保留原V2.1研究）")
-    st.caption("原三家企业V2.1研究模块保留；其历史样本与当前核心50家研究分开统计。")
+    st.title("历史三家企业案例（独立基准）")
+    st.caption("原三家企业限定研究保留为独立历史基准；其样本、披露充分性评分与当前核心50家风险研究分开统计。")
     try:
         from v2_pages import render as render_legacy_2025
         render_legacy_2025()
     except Exception as e:
-        st.error(f"历史V2.1模块暂时无法载入：{e}")
+        st.error(f"历史三家企业案例暂时无法载入：{e}")
         st.caption("核心50家研究模块不受影响。请检查data_2025目录及v2_pages.py。")
+
+
+
+def page_compliance():
+    st.title("老师要求逐项对照检查")
+    rows=[
+        ["书面附加作业","汽车行业企业ESG报告批量抓取","基本达到","核心50家中46家形成1,021行结构化证据；11家独立扩展样本另有2,775条候选。","4家待补；候选数据仍需人工签核。"],
+        ["书面附加作业","基于具体标准批量提取","部分达到","17项监管披露指标、49项子要件、36项E/S/G风险指标及关键词库。","36项与17/49要件尚未全部打通；437/1,021行已映射，584行未映射。"],
+        ["书面附加作业","音频/视频/图像拓展","图像案例已完成","无锡振华2025报告12条图像视觉提取证据，涉及E/S议题。","仅1家图像案例；没有音频/视频实验。"],
+        ["老师私聊建议","上交所14号为主，适配深交所17号、北交所11号","部分达到","已建立三所规则映射与17/49项监管披露要件。","Article 3和Article 46存在交易所差异；核心50家Article 3仅1家确认、49家未完全核实；样本无北交所企业。"],
+        ["老师私聊建议","年报与ESG报告交叉验证","部分达到","四家企业11项年报事实核验；11家扩展样本187行双报告关键词候选矩阵。","187行只是关键词定位，不是同口径数值一致性；四家ESG报告本地原件未取得；完整同口径一致率分母为0。"],
+        ["老师私聊建议","研究报告为主体，附代码、数据、在线系统","成果形式已具备","研究报告、Python程序、Excel/CSV数据和在线Streamlit平台均存在。","正式提交材料需采用规范名称并清楚说明研究局限。"],
+        ["老师最新问题1","框架必须落到指标和评分步骤","部分达到","36项风险指标有D/I/R/O字段，18项TNFD问题库，17项监管指标和49项要件。","D/I/R/O尚无企业级实测评分；监管要件与风险指标交叉映射未全部完成。"],
+        ["老师最新问题2","抓实质信息而非关键词话语","部分达到","G05/G06/G07已有客户/供应商集中度和材料成本暴露等实质指标。","自然风险的敏感区域、物种/流域、基线、量化目标和结果数据仍不足。"],
+        ["老师最新问题3","评价企业实际ESG风险，不只评价报告写得好不好","部分达到","已建立若干经营风险实证与财务传导案例。","尚未形成E/S/G完整风险评分；披露充分性与实际风险必须分别计算。"],
+        ["老师最新问题4","G至少50%，并以数据驱动赋权","部分达到","G≥50%约束已写入；G05/G06完成熵权和CRITIC子维度试算。","完整G维度及E/S权重未完成；24家G05/G06均未最终人工签核，不能发布正式总分。"],
+        ["严格数据原则","未检索到不等于未披露或零","基本达到","评分规则区分完全、部分、确认未披露、不适用、鼓励披露和来源未知。","Article 3适用主体及报告原件范围仍需逐家核实。"],
+        ["严格数据原则","MSCI不得冒充官方评级","达到","平台明确标注为自定义研究，不代表官方MSCI评级。","正式报告继续保留此声明。"]
+    ]
+    df=pd.DataFrame(rows,columns=["要求来源","核验事项","当前判断","已存在证据","尚存缺口"])
+    st.dataframe(df,use_container_width=True,hide_index=True,height=640)
+    st.subheader("沪深北交易所适用性差异")
+    st.dataframe(pd.DataFrame([
+        ["上交所第14号","上证180、科创50指数样本（整个报告期持续纳入）及境内外同时上市公司应当披露；其他公司鼓励自愿披露。","第46条：应付账款（含应付票据）余额超过300亿元或占总资产比重超过50%。"],
+        ["深交所第17号","深证100、创业板指数样本（整个报告期持续纳入）及境内外同时上市公司应当披露；其他公司鼓励自愿披露。","第46条：应付账款（含应付票据）余额超过300亿元或占总资产比重超过50%。"],
+        ["北交所第11号（2025-04-25现行文本）","北交所上市公司可以自愿披露；当前核心50家没有北交所样本。","第46条：现行文本按应付账款占总资产比重超过50%触发；不含沪深文本中的300亿元单独门槛。"]
+    ],columns=["规则","第3条适用范围","第46条条件差异"]),use_container_width=True,hide_index=True)
+    st.caption("核心50家为30家上交所、20家深交所企业；目前仅1家已确认属于应当披露主体，其余49家仍有指数持续纳入或境外上市路径待核。")
+    st.warning("当前结论：研究基础和成果形式已具备，但不能宣称已完成全样本正式ESG风险评级。正式评分准入仍为0。")
+    st.subheader("当前关键数量口径")
+    metric_row([("核心候选企业","50家","46家有结构化证据；4家待补"),
+                ("结构化证据","1,021行","437行已映射；584行未映射"),
+                ("Article 3适用性","1/50确认","其余49家仍有至少一项路径待核"),
+                ("人工最终签核","0条","正式风险评分暂不发布")])
+    st.caption("核心50家、11家独立扩展样本、17家GRI 305专项样本分别统计；不得合并增加完成数。")
+
+
+def page_scoring_method():
+    st.title("披露充分性与实际风险：两套评价，不混为一谈")
+    st.subheader("一、披露充分性评价")
+    st.markdown("""
+    - 完全披露：适用要件有直接、可追溯原文支持，建议1分。
+    - 部分披露：有相关信息但缺少必要要素/口径/数值，暂按0.5分并做敏感性分析。
+    - 未披露（经确认）：原件完整可读、适用性成立、全文检索和OCR完成后仍未找到，才可记0分。
+    - 有依据的不适用/例外：单列，不作为普通缺失。
+    - 鼓励披露未披露：单列，不混入强制披露分母。
+    - 来源未取得或文本不可读：未知，不得记0分。
+    """)
+    st.subheader("二、实际ESG风险评价")
+    st.markdown("""
+    **S（严重度）**：结合影响规模、范围、不可补救性；自然风险还要看敏感区域、物种/栖息地和流域。
+
+    **L（发生可能性）**：结合历史事件、暴露、趋势、控制措施和外部事实。
+
+    **F（财务影响）**：分析对收入、成本、资产、负债、现金流和融资成本的影响；定量估算必须披露假设和时间范围。
+
+    研究阶段分别呈现S、L、F三轴，不在缺乏经验证据和客观权重时强行合成为单一分数。后续如需综合指数，必须使用经人工签核的可比数据进行客观赋权，并报告敏感性。
+    """)
+    st.subheader("三、TNFD D/I/R/O进入指标和评分字段")
+    st.dataframe(pd.DataFrame([
+        ["D 依赖","水、能源、原材料、生态系统服务依赖程度；地点、供应链节点和替代性。","必须有企业/地点/数值或明确证据。"],
+        ["I 影响","实际或潜在影响；规模、范围、不可补救性；受影响物种、栖息地、社区。","自然相关项目优先补敏感区域、物种/流域、基线、目标和结果。"],
+        ["R 风险","将D/I证据连接到物理、转型、合规和供应链风险；记录可能性、时间范围和财务传导。","进入S/L/F风险筛查。"],
+        ["O 机遇","资源效率、循环材料、低碳产品等机会的规模、投入、实现进度和财务效果。","单独计量，不自动抵消负面风险。"]
+    ],columns=["要素","评分/实测字段","准入要求"]),use_container_width=True,hide_index=True)
+    st.subheader("四、权重约束")
+    st.markdown("""
+    - G维度整体权重不得低于50%。
+    - E与S分享剩余权重；各维度内部指标权重使用经人工签核、同口径数据的熵权法和CRITIC计算，并报告敏感性。
+    - 每项进入正式客观赋权的指标须达到项目设定的可比样本门槛；缺失值不能按0处理。
+    """)
+    st.error("当前正式评分准入为0。上述内容是透明、可复现的研究方法框架，不代表已完成50家企业的正式风险评分。")
+
+
+def page_multimodal():
+    st.title("图像视觉提取案例：无锡振华2025年可持续发展报告")
+    st.markdown("本案例将PDF页面渲染为图像，再进行视觉读取，并与原生文本层交叉核对。它是图像模态拓展，不代表已完成音频或视频分析。")
+    st.markdown("[打开企业原始报告PDF（第16页）](https://static.cninfo.com.cn/finalpage/2026-04-25/1225180148.PDF#page=16) · [第23页](https://static.cninfo.com.cn/finalpage/2026-04-25/1225180148.PDF#page=23) · [第24页](https://static.cninfo.com.cn/finalpage/2026-04-25/1225180148.PDF#page=24)")
+    st.caption("原件：605319_ESG_1225180148.pdf；34个物理页；SHA-256：f0c8a5d328cf6da0af22fcb38a5a016403b90dd513660fe73877c6fb846cadab。")
+    rows=[
+        ["MM-001","E","无害废弃物排放总量","882.02吨","2024：513.57吨","+71.74%","PDF第16页","文本层一致"],
+        ["MM-002","E","有害废弃物排放总量","106.91吨","2024：165.87吨","-35.55%","PDF第16页","文本层一致"],
+        ["MM-003","E","废弃物排放总量","988.93吨","2024：679.44吨","+45.55%","PDF第16页","文本层一致"],
+        ["MM-004","E","废弃物排放密度","0.33吨/百万收入","2024：0.27吨/百万收入","+22.22%","PDF第16页","文本层一致"],
+        ["MM-005","S","职业健康培训累计时长","825.5小时","无同比值","—","PDF第23页","文本层数字编码异常，图像复核"],
+        ["MM-006","S","职业健康培训覆盖","411人次","无同比值","—","PDF第23页","文本层数字编码异常，图像复核"],
+        ["MM-007","S","因工死亡人数","0人","2024：0人","—","PDF第23页","文本层数字编码异常，图像复核"],
+        ["MM-008","S","工伤人数","32人","2024：43人","-25.58%","PDF第23页","缺员工总数/工时分母，不能计算工伤率"],
+        ["MM-009","S","因工伤损失工作日数","591天","2024：1,169天","-49.44%","PDF第23页","文本层数字编码异常，图像复核"],
+        ["MM-010","S","产品质量相关培训时长","2,961小时","无同比值","—","PDF第24页","文本层数字编码异常，图像复核"],
+        ["MM-011","S","产品质量培训覆盖","2,518人次","无同比值","—","PDF第24页","人次不等于不同员工人数"],
+        ["MM-012","S","重大产品质量责任事故或召回","未发生（报告披露）","无同比值","—","PDF第24页","不得扩大解释为零质量投诉"]
+    ]
+    st.dataframe(pd.DataFrame(rows,columns=["证据编号","维度","指标","2025年披露值","对比值","变化","原文页码","核验限制"]),use_container_width=True,hide_index=True,height=520)
+    st.warning("绝对废弃物总量增加不自动等于绩效恶化；需结合产量、业务边界和单位强度。工伤人数缺少工时分母，不能计算事故率。培训人次不等于独立员工人数。")
 
 
 PAGES={
     "研究总览":page_overview,
-    "核心50家企业":page_companies,
+    "核心企业样本":page_companies,
     "结构化证据检索":page_evidence,
-    "36项指标与TNFD DIRO":page_indicators,
-    "P1全量审计":page_p1,
-    "风险实证 G05/G06/G07/G14":page_risk,
-    "扩展样本与PDF追溯":page_extension,
-    "四家企业年报交叉验证":page_crosscheck,
-    "一键全量审计":page_audit,
-    "成果下载与复现":page_downloads,
-    "历史V2.1研究":page_legacy,
+    "指标体系与TNFD D/I/R/O":page_indicators,
+    "P1候选证据来源审查":page_p1,
+    "治理与财务风险实证":page_risk,
+    "图像视觉提取案例":page_multimodal,
+    "独立扩展样本与原件追溯":page_extension,
+    "年报与ESG报告交叉核验":page_crosscheck,
+    "披露充分性与风险评价方法":page_scoring_method,
+    "老师要求对照检查":page_compliance,
+    "数据结构与来源追溯检查":page_audit,
+    "研究成果下载与复现":page_downloads,
+    "历史三家企业案例":page_legacy,
 }
 
 st.sidebar.title("ESG Intelligence Lab")
