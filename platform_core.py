@@ -1,0 +1,139 @@
+from __future__ import annotations
+from pathlib import Path
+import pandas as pd
+import base64, io, zipfile
+
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+DOWNLOAD_DIR = ROOT / "downloads"
+
+DATA_FILES = {
+    "core": "V50.12_Article3主体筛查.csv",
+    "indicator": "V50.13_ESG风险指标库.csv",
+    "diro": "V50.13_TNFD_DIRO汽车价值链指标库.csv",
+    "evidence": "V50.32_1021条证据平台轻量版.csv",
+    "coverage": "V50.14_36项风险指标候选覆盖汇总.csv",
+    "company_matrix": "V50.32_企业覆盖矩阵平台轻量版.csv",
+    "p1": "V50.32_P1_235条全量合并审计_平台轻量版.csv",
+    "pdf_audit": "V50.32_38份PDF原件独立复验.csv",
+    "extension_audit": "V50.32_2775条候选页码与摘录核验_平台轻量版.csv",
+    "extension_candidates": "V50.32_2775条候选页码与摘录核验_平台轻量版.csv",
+    "pair_matrix": "V50.18_11家扩展样本_17指标双报告候选矩阵.csv",
+    "g05g06": "V50.28_G05_G06治理风险24家数据.csv",
+    "g_weights": "V50.28_G05_G06熵权与CRITIC客观赋权.csv",
+    "g_dimension_weights": "V50.28_G维度权重约束与剩余分配.csv",
+    "g07": "V50.31_G07_直接材料成本暴露20家候选.csv",
+    "g07_scenarios": "V50.31_G07_5pct与10pct价格冲击情景.csv",
+    "g14": "V50.30_G14_20家董事会独立性候选数据.csv",
+    "annual_crosscheck": "V50.32_四家年报交叉核验11项.csv",
+    "annual_crosscheck21": "V50.32_四家年报交叉核验21项.csv",
+    "esg_sources4": "V50.32_四家ESG官方来源状态.csv",
+    "candidates106": "V50.32_四家106条候选复核状态_平台轻量版.csv",
+    "audit_summary": "V50.32_全量核验摘要.csv",
+    "g_summary": "V50.32_G05_G06_G07_G14核验摘要.csv",
+    "gri305_note": "V50.32_GRI305专项资料定位记录.csv",
+    "progress": "V50.32_项目进度与交付验收.csv",
+}
+
+
+def ensure_data_bundle() -> None:
+    """Extract the compact, base64-encoded data archive on first run in Streamlit Cloud."""
+    sentinel = DATA_DIR / DATA_FILES["core"]
+    bundle = ROOT / "data_bundle.b64"
+    if sentinel.exists() or not bundle.exists():
+        return
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    raw = base64.b64decode(bundle.read_bytes())
+    with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+        zf.extractall(DATA_DIR)
+
+
+def locate_data(name: str) -> Path:
+    """Resolve a CSV from the deployed data folder; supports plain and gzip CSV."""
+    ensure_data_bundle()
+    candidate = DATA_DIR / name
+    if candidate.exists():
+        return candidate
+    gz = DATA_DIR / (name + ".gz")
+    if gz.exists():
+        return gz
+    raise FileNotFoundError(f"数据文件不存在：{candidate.name}")
+
+
+def load_csv(name: str, **kwargs) -> pd.DataFrame:
+    p = locate_data(name)
+    defaults = {"encoding": "utf-8-sig", "dtype": str, "keep_default_na": False}
+    defaults.update(kwargs)
+    return pd.read_csv(p, **defaults)
+
+
+def load_key(key: str) -> pd.DataFrame:
+    return load_csv(DATA_FILES[key])
+
+
+def csv_bytes(df: pd.DataFrame) -> bytes:
+    return df.to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
+
+
+def filter_frame(df: pd.DataFrame, query: str = "", columns=None) -> pd.DataFrame:
+    if not query:
+        return df
+    cols = columns or list(df.columns)
+    cols = [c for c in cols if c in df.columns]
+    if not cols:
+        return df
+    q = str(query).strip().lower()
+    mask = pd.Series(False, index=df.index)
+    for col in cols:
+        mask |= df[col].astype(str).str.lower().str.contains(q, regex=False, na=False)
+    return df.loc[mask].copy()
+
+
+def safe_int(series: pd.Series) -> pd.Series:
+    return pd.to_numeric(series, errors="coerce").fillna(0).astype(int)
+
+
+def make_runtime_audit() -> pd.DataFrame:
+    """One-pass data audit using the packaged, already independently checked PDF manifests."""
+    checks = []
+    def add(name, actual, expected, passed, note):
+        checks.append({"检查项": name, "实际结果": actual, "基准": expected,
+                       "状态": "通过" if passed else "待处理/异常", "说明": note})
+    core = load_key("core")
+    evidence = load_key("evidence")
+    indicators = load_key("indicator")
+    diro = load_key("diro")
+    p1 = load_key("p1")
+    pdf = load_key("pdf_audit")
+    ext = load_key("extension_audit")
+    g07 = load_key("g07")
+    g14 = load_key("g14")
+    g05g06 = load_key("g05g06")
+    summary = load_key("audit_summary")
+
+    core_codes = set(core["证券代码"].astype(str).str.zfill(6))
+    ev_codes = set(evidence["code6"].astype(str).str.zfill(6))
+    missing = sorted(core_codes - ev_codes)
+    add("核心候选池", f"{len(core)}家/{core['证券代码'].nunique()}个唯一代码", "50家",
+        len(core) == 50 and core["证券代码"].nunique() == 50, "候选池不等于已完成Article 3准入核验")
+    add("结构化核心证据", f"{len(evidence)}行/{evidence['evidence_id'].nunique()}个唯一ID/{evidence['企业'].nunique()}家",
+        "1021行/46家", len(evidence) == 1021 and evidence["evidence_id"].nunique() == 1021 and evidence["企业"].nunique() == 46,
+        "四家待补企业不在当前1021行中；不代表未披露")
+    add("核心待补企业", f"{len(missing)}家", "4家", len(missing) == 4,
+        "按代码差集复算，不使用名称猜测")
+    add("指标体系", f"{len(indicators)}项；E{(indicators['维度']=='E').sum()}/S{(indicators['维度']=='S').sum()}/G{(indicators['维度']=='G').sum()}",
+        "36项；E14/S8/G14", len(indicators) == 36, "上交所第14号为主，适配深交所第17号和北交所第11号")
+    add("TNFD DIRO", f"{len(diro)}项", "18项", len(diro) == 18, "D/I/R/O进入价值链问题与指标设计")
+    add("P1队列", f"{len(p1)}条/{p1['evidence_id'].nunique()}个唯一ID", "235条", len(p1) == 235 and p1["evidence_id"].nunique() == 235,
+        "234条进入来源审查批次；EV-1018待补证")
+    add("PDF原件复验", f"{len(pdf)}份；SHA通过{(pdf['SHA256一致'].astype(str).str.lower()=='true').sum()}；页数通过{(pdf['物理页数一致'].astype(str).str.lower()=='true').sum()}",
+        "38/38", len(pdf) == 38 and (pdf["SHA256一致"].astype(str).str.lower() == "true").all() and (pdf["物理页数一致"].astype(str).str.lower() == "true").all(),
+        "20份PDF增补包为38份原件的子集")
+    add("扩展样本逐页追溯", f"{len(ext)}条；SHA通过{(ext['SHA256一致'].astype(str).str.lower()=='true').sum()}；页码有效{(ext['页码有效'].astype(str).str.lower()=='true').sum()}",
+        "2775条", len(ext) == 2775 and (ext["SHA256一致"].astype(str).str.lower() == "true").all() and (ext["页码有效"].astype(str).str.lower() == "true").all(),
+        "程序级追溯通过不等于全部候选内容已人工签核")
+    add("G05/G06候选", f"{len(g05g06)}家", "24家", len(g05g06) == 24, "仅为两个治理集中度指标的子指数试算")
+    add("G07候选", f"{len(g07)}家", "20家", len(g07) == 20, "16直接披露、4复算；价格冲击是静态情景")
+    add("G14候选", f"{len(g14)}家", "20家", len(g14) == 20, "19家可复算；董事会结构不等于监督有效性")
+    add("正式评分准入", "0条P1最终签核通过", "严格准入规则", True, "当前严格准入状态：未有记录完成最终人工签核；因此不发布企业正式风险排名或官方MSCI评级")
+    return pd.DataFrame(checks)
