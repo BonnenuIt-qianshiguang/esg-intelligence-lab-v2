@@ -134,23 +134,24 @@ def page_indicators():
     d=st.selectbox("TNFD要素",["全部"]+sorted(diro["D/I/R/O"].unique().tolist()))
     if d!="全部": diro=diro[diro["D/I/R/O"]==d]
     show_table(diro,440)
-    st.caption("D=依赖，I=影响，R=风险，O=机遇。指标库强调风险敏感区域、价值链位置、实质数据和财务传导，不以关键词词频代替实质信息。")
+    st.caption("D=依赖，I=影响，R=风险，O=机遇。36项风险指标已设置D/I/R/O映射字段，18项问题库用于定位；但企业级D/I/R/O实测评分尚未完成。自然相关实测须进一步采集敏感区域、物种/流域、基线、目标和结果数据。")
 
 
 def page_p1():
     st.title("P1候选风险证据与来源审查")
-    df=data("p1")
+    df=data("p1").copy()
+    df=df.rename(columns={"V50.32_审计批次":"来源审查批次","V50.32_是否纳入来源审计":"是否纳入来源审查"})
     c1,c2,c3=st.columns(3)
-    batch=c1.selectbox("审计批次",["全部"]+sorted(df["V50.32_审计批次"].unique().tolist()))
+    batch=c1.selectbox("审计批次",["全部"]+sorted(df["来源审查批次"].unique().tolist()))
     company=c2.selectbox("企业",["全部"]+sorted(df["企业"].unique().tolist()))
     indicator=c3.selectbox("指标代码",["全部"]+sorted(df["候选风险指标代码"].unique().tolist()))
     q=st.text_input("搜索证据ID、指标、披露值或备注")
     out=df.copy()
-    if batch!="全部": out=out[out["V50.32_审计批次"]==batch]
+    if batch!="全部": out=out[out["来源审查批次"]==batch]
     if company!="全部": out=out[out["企业"]==company]
     if indicator!="全部": out=out[out["候选风险指标代码"]==indicator]
     if q: out=filter_frame(out,q)
-    audited=(df["V50.32_是否纳入来源审计"].astype(str).str.lower()=="true").sum()
+    audited=(df["是否纳入来源审查"].astype(str).str.lower()=="true").sum()
     metric_row([("P1总数",f"{len(df)}条","去重后唯一证据ID"),("已有来源审查",f"{audited}条","含官方在线原文和第三方全文镜像两种来源等级"),("待补证",f"{len(df)-audited}条","EV-1018"),("人工最终签核","0条","所有记录仍待人工最终签核"),("正式评分准入","0条","严格准入规则")])
     show_table(out,580)
     download_df(out,"下载当前P1审查结果","P1候选证据来源审查结果.csv")
@@ -240,7 +241,7 @@ def page_audit():
         result=make_runtime_audit()
     show_table(result,520)
     download_df(result,"下载本次检查结果","数据结构与来源追溯检查结果.csv")
-    st.info("PDF二进制SHA和物理页数已在V50.32构建阶段对38份原件独立复验。若要在自己的电脑重新计算，请使用部署包中的 audit_pipeline.py，并传入解压后的PDF目录。")
+    st.info("38份PDF原件的SHA和物理页数已在独立原件复验清单中记录；这些原件来自历史/扩展归档，不代表核心50家全部拥有本地PDF。需要重新计算时，请使用程序目录中的 audit_pipeline.py，并传入原始PDF目录。")
 
 
 def page_downloads():
