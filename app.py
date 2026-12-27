@@ -46,7 +46,7 @@ def page_overview():
         ("已结构化企业",f"{ev['企业'].nunique()}家","1021行历史结构化证据"),
         ("结构化证据",f"{len(ev):,}行","唯一证据ID 1021个"),
         ("P1来源审查覆盖",f"{(p1['V50.32_是否纳入来源审计'].astype(str).str.lower()=='true').sum()}/235","234条已有来源审查批次，1条待补证"),
-        ("PDF原件复验",f"{(pdf['SHA256一致'].astype(str).str.lower()=='true').sum()}/{len(pdf)}","SHA256与物理页数复验"),
+        ("历史/扩展PDF原件复验",f"{(pdf['SHA256一致'].astype(str).str.lower()=='true').sum()}/{len(pdf)}","38份独立归档原件；不代表核心50家均有本地原件"),
     ])
     st.caption("说明：38份本地PDF原件属于历史/独立扩展归档，其中20份增补包是38份原件的子集；不可据此推断核心50家均已取得本地原件。")
     st.divider()
