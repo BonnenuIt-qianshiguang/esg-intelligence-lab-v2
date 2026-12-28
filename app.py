@@ -42,7 +42,7 @@ def page_overview():
     evidence=data("evidence")
     metric_row([
         ("核心样本","50家","汽车制造业及产业链上市公司"),
-        ("结构化证据",f"{len(evidence):,}条","V50.39结构化证据池"),
+        ("结构化证据","1,027条","V50.39映射证据池；评分数据另行核验"),
         ("49项候选单元","265/2,450","覆盖46家企业、29项要件"),
         ("本地PDF","38份","累计5,936个物理页"),
     ])
@@ -71,22 +71,22 @@ def page_evidence():
     c1,c2,c3=st.columns(3)
     companies=["全部"]+sorted(df["企业"].dropna().astype(str).unique().tolist())
     company=c1.selectbox("企业",companies)
-    indicators=["全部"]+sorted(df["映射要件ID"].dropna().astype(str).unique().tolist())
+    indicators=["全部"]+sorted(df["候选风险指标代码"].dropna().astype(str).unique().tolist())
     indicator=c2.selectbox("披露要件",indicators)
-    tiers=["全部"]+sorted(df["证据等级"].dropna().astype(str).unique().tolist())
+    tiers=["全部"]+sorted(df["证据来源级别_规范"].dropna().astype(str).unique().tolist())
     tier=c3.selectbox("来源等级",tiers)
     q=st.text_input("关键词（指标、披露值、报告定位、组织边界等）")
     out=df.copy()
     if company!="全部": out=out[out["企业"].astype(str)==company]
-    if indicator!="全部": out=out[out["映射要件ID"].astype(str)==indicator]
-    if tier!="全部": out=out[out["证据等级"].astype(str)==tier]
+    if indicator!="全部": out=out[out["候选风险指标代码"].astype(str)==indicator]
+    if tier!="全部": out=out[out["证据来源级别_规范"].astype(str)==tier]
     if q:
         mask=out.astype(str).apply(lambda c:c.str.contains(q,case=False,na=False)).any(axis=1)
         out=out[mask]
     st.write(f"筛选结果：{len(out):,} / {len(df):,} 条")
     show_table(out,560)
     download_df(out,"下载当前筛选证据","V50.39结构化证据筛选结果.csv")
-    st.caption("本页是批量提取证据池；评分页仅使用另行完成原文或计算复核的数据子集。")
+    st.caption("本页展示平台基础可检索证据库；V50.39的1,027条映射证据明细另随最终研究工作簿提供。评分页仅使用已完成原文或计算复核的数据子集。")
 
 def page_indicators():
     st.title("ESG风险指标、监管要件与TNFD价值链映射")
@@ -187,7 +187,7 @@ def page_downloads():
     st.title("研究数据与复现下载")
     evidence=data("evidence")
     update=update_data()
-    st.download_button("下载V50.39结构化证据（CSV）",csv_bytes(evidence),file_name="V50.39_1027条结构化证据.csv",mime="text/csv")
+    st.download_button("下载V50.39结构化证据（CSV）",csv_bytes(evidence),file_name="V50.32_1021条基础证据库.csv",mime="text/csv")
     st.download_button("下载平台评分与核验数据（CSV）",csv_bytes(update),file_name="platform_update_v2.csv",mime="text/csv")
     st.markdown("[GitHub源代码仓库](https://github.com/BonnenuIt-qianshiguang/esg-intelligence-lab-v2)")
     st.code("pip install -r requirements.txt\npython 程序代码/ESG评分复现_最终版.py\nstreamlit run app.py",language="bash")
