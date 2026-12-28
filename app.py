@@ -386,7 +386,13 @@ def page_g10():
             show_table(frame, 520)
     st.warning("本页G维度子指数仅反映供应商/客户集中依赖和关联方交易依赖暴露，不是完整E/S/G评级。四家独立ESG报告本地原件仍0/4；年报在线提取不等于本地PDF哈希验真。")
     st.subheader("10家企业CRITIC主模型排名")
-    module("10家G评分")
+    score_frame = update[update["模块"] == "10家G评分"].copy()
+    score_frame["风险暴露分"] = pd.to_numeric(score_frame["数值或状态"], errors="coerce")
+    if not score_frame.empty:
+        st.bar_chart(score_frame.set_index("项目")["风险暴露分"])
+        show_table(score_frame, 420)
+    else:
+        st.info("10家G维度评分结果暂不可用。")
     st.subheader("客观权重与熵权敏感性")
     module("10家G权重")
     st.subheader("四家新增年报治理指标")
