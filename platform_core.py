@@ -38,21 +38,30 @@ DATA_FILES = {
 
 
 def ensure_data_bundle() -> None:
-    """Extract the base archive and the latest supplemental research tables on first run."""
+    """Extract base data once and refresh the versioned supplemental tables when the app is updated."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     sentinel = DATA_DIR / DATA_FILES["core"]
     bundle = ROOT / "data_bundle.b64"
     if not sentinel.exists() and bundle.exists():
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
         raw = base64.b64decode(bundle.read_bytes())
         with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
             zf.extractall(DATA_DIR)
+
+    # A file-exists-only check can leave an obsolete platform_update_v2.csv in a
+    # persistent Streamlit Cloud container. Use a version marker so a new app
+    # release overwrites stale supplemental data and refreshes the score tables.
     patch_bundle = ROOT / "data_patch_bundle.b64"
-    patch_sentinel = DATA_DIR / DATA_FILES.get("platform_update", "platform_update.csv")
-    if patch_bundle.exists() and not patch_sentinel.exists():
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
+    patch_marker = DATA_DIR / ".data_patch_bundle_version"
+    patch_version = "V50.39-20261228-01"
+    applied_version = patch_marker.read_text(encoding="utf-8").strip() if patch_marker.exists() else ""
+    if patch_bundle.exists() and applied_version != patch_version:
         patch_raw = base64.b64decode(patch_bundle.read_bytes())
         with zipfile.ZipFile(io.BytesIO(patch_raw), "r") as zf:
             zf.extractall(DATA_DIR)
+        expected = DATA_DIR / DATA_FILES["platform_update"]
+        if not expected.exists():
+            raise FileNotFoundError(f"补充数据包未包含评分结果文件：{expected.name}")
+        patch_marker.write_text(patch_version, encoding="utf-8")
 
 
 def locate_data(name: str) -> Path:
