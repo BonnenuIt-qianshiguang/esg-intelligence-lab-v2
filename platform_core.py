@@ -11,7 +11,7 @@ DATA_FILES = {
     "core": "V50.12_Article3主体筛查.csv",
     "indicator": "V50.13_ESG风险指标库.csv",
     "diro": "V50.13_TNFD_DIRO汽车价值链指标库.csv",
-    "evidence": "V50.32_1021条证据平台轻量版.csv",
+    "evidence": "V50.39_1027条证据平台.csv",
     "coverage": "V50.14_36项风险指标候选覆盖汇总.csv",
     "company_matrix": "V50.32_企业覆盖矩阵平台轻量版.csv",
     "p1": "V50.32_P1_235条全量合并审计_平台轻量版.csv",
@@ -33,7 +33,7 @@ DATA_FILES = {
     "g_summary": "V50.32_G05_G06_G07_G14核验摘要.csv",
     "gri305_note": "V50.32_GRI305专项资料定位记录.csv",
     "progress": "V50.32_项目进度与交付验收.csv",
-    "platform_update": "platform_update.csv",
+    "platform_update": "platform_update_v2.csv",
 }
 
 
