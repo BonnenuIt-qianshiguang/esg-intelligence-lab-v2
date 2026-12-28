@@ -374,6 +374,36 @@ def page_multimodal():
     st.warning("绝对废弃物总量增加不自动等于绩效恶化；需结合产量、业务边界和单位强度。工伤人数缺少工时分母，不能计算事故率。培训人次不等于独立员工人数。")
 
 
+def page_g10():
+    st.title("10家企业G维度风险暴露与实质风险核验")
+    st.caption("新增四家待补企业的2025年年报在线数据，与原六家共同样本形成10家G05/G06/G15/G16共同样本。")
+    update = data("platform_update")
+    def module(name):
+        frame = update[update["模块"] == name].drop(columns=["模块"]).reset_index(drop=True)
+        if frame.empty:
+            st.info("当前模块暂无数据。")
+        else:
+            show_table(frame, 520)
+    st.warning("本页G维度子指数仅反映供应商/客户集中依赖和关联方交易依赖暴露，不是完整E/S/G评级。四家独立ESG报告本地原件仍0/4；年报在线提取不等于本地PDF哈希验真。")
+    st.subheader("10家企业CRITIC主模型排名")
+    module("10家G评分")
+    st.subheader("客观权重与熵权敏感性")
+    module("10家G权重")
+    st.subheader("四家新增年报治理指标")
+    module("四家年报G指标")
+    st.subheader("四家企业实质风险与财务传导")
+    module("四家实质风险")
+    st.subheader("四家独立报告原件状态")
+    module("四家报告状态")
+    st.subheader("50家×49项披露要件映射审计")
+    module("49要件映射")
+    st.subheader("S05员工流失率来源口径与可比性")
+    module("S05来源审计")
+    module("S05敏感性")
+    st.subheader("上传资料包完整性与四家原始PDF检索")
+    module("上传资料审计")
+
+
 PAGES={
     "研究总览":page_overview,
     "核心企业样本":page_companies,
@@ -388,6 +418,7 @@ PAGES={
     "老师要求对照检查":page_compliance,
     "数据结构与来源追溯检查":page_audit,
     "研究成果下载与复现":page_downloads,
+    "10家企业G维度风险暴露与实质风险":page_g10,
     "历史三家企业案例":page_legacy,
 }
 
