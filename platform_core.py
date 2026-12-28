@@ -33,19 +33,26 @@ DATA_FILES = {
     "g_summary": "V50.32_G05_G06_G07_G14核验摘要.csv",
     "gri305_note": "V50.32_GRI305专项资料定位记录.csv",
     "progress": "V50.32_项目进度与交付验收.csv",
+    "platform_update": "platform_update.csv",
 }
 
 
 def ensure_data_bundle() -> None:
-    """Extract the compact, base64-encoded data archive on first run in Streamlit Cloud."""
+    """Extract the base archive and the latest supplemental research tables on first run."""
     sentinel = DATA_DIR / DATA_FILES["core"]
     bundle = ROOT / "data_bundle.b64"
-    if sentinel.exists() or not bundle.exists():
-        return
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    raw = base64.b64decode(bundle.read_bytes())
-    with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
-        zf.extractall(DATA_DIR)
+    if not sentinel.exists() and bundle.exists():
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        raw = base64.b64decode(bundle.read_bytes())
+        with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+            zf.extractall(DATA_DIR)
+    patch_bundle = ROOT / "data_patch_bundle.b64"
+    patch_sentinel = DATA_DIR / DATA_FILES.get("platform_update", "platform_update.csv")
+    if patch_bundle.exists() and not patch_sentinel.exists():
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        patch_raw = base64.b64decode(patch_bundle.read_bytes())
+        with zipfile.ZipFile(io.BytesIO(patch_raw), "r") as zf:
+            zf.extractall(DATA_DIR)
 
 
 def locate_data(name: str) -> Path:
