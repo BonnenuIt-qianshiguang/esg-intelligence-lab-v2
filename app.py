@@ -14,12 +14,13 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 @st.cache_data(show_spinner=False)
-def data(key):
+def data(key, cache_version="V50.39-20261228-01"):
+    # cache_version intentionally changes with the packaged data release.
     return load_key(key)
 
 @st.cache_data(show_spinner=False)
-def update_data():
-    return data("platform_update")
+def update_data(cache_version="V50.39-20261228-01"):
+    return data("platform_update", cache_version)
 
 def show_table(df, height=420):
     st.dataframe(df, use_container_width=True, hide_index=True, height=height)
@@ -34,7 +35,15 @@ def metric_row(items):
 
 def module(name):
     u=update_data()
-    return u[u["模块"]==name].drop(columns=["模块"]).reset_index(drop=True)
+    if "模块" not in u.columns:
+        st.error("评分与核验数据文件格式不正确：缺少“模块”字段。请检查平台数据包版本。")
+        return pd.DataFrame(columns=["项目", "数值或状态", "来源/说明", "核验状态"])
+    labels=u["模块"].astype(str).str.strip()
+    out=u.loc[labels.eq(name)].drop(columns=["模块"]).reset_index(drop=True)
+    if out.empty:
+        available="、".join(sorted(x for x in labels.unique() if x and x.lower()!="nan"))
+        st.warning(f"暂未读取到“{name}”的数据。平台当前识别到的模块为：{available or '无'}。请刷新数据包或检查部署版本。")
+    return out
 
 def page_overview():
     st.title("中国汽车制造业2025年度ESG信息披露与实质风险研究")
